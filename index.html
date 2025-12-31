@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بازی پیام‌های آسمانی نهم</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+body{font-family:Vazirmatn,sans-serif;overflow:hidden}
+
+/* 🌌 BACKGROUND STARS */
+#stars{
+position:fixed;inset:0;z-index:-1;
+background:
+radial-gradient(2px 2px at 10% 20%,#fff,transparent),
+radial-gradient(1px 1px at 30% 70%,#fff,transparent),
+radial-gradient(2px 2px at 80% 40%,#fff,transparent),
+radial-gradient(1px 1px at 60% 90%,#fff,transparent);
+background-size:200px 200px;
+animation:moveStars 25s linear infinite;
+opacity:.45
+}
+@keyframes moveStars{
+from{background-position:0 0}
+to{background-position:300px 300px}
+}
+
+/* ✨ UI animations */
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1}}
+.fade{animation:fadeUp .4s ease}
+
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.shake{animation:shake .3s}
+
+@keyframes glow{to{box-shadow:0 0 25px rgba(250,204,21,.8)}}
+.glow{animation:glow .5s}
+
+/* 🎇 CONFETTI */
+@keyframes confettiFall{to{transform:translateY(110vh) rotate(360deg)}}
+.confetti{
+position:fixed;top:-10vh;width:10px;height:10px;
+animation:confettiFall linear forwards;z-index:50
+}
+</style>
+</head>
+
+<body class="min-h-screen bg-gradient-to-br from-blue-900 to-slate-900 text-white flex items-center justify-center p-4">
+
+<div id="stars"></div>
+
+<button id="soundBtn"
+class="fixed top-4 left-4 bg-white/20 px-3 py-2 rounded-full backdrop-blur">
+🔊
+</button>
+
+<div class="w-full max-w-xl backdrop-blur-md bg-white/5 rounded-xl p-4 shadow-2xl">
+
+<!-- START -->
+<div id="start">
+<h1 class="text-3xl font-bold text-yellow-400 mb-4 text-center">
+🌟 بازی پیام‌های آسمانی نهم
+</h1>
+<input id="playerInput" class="w-full p-3 rounded text-black mb-4" placeholder="نام دانش‌آموز">
+<button id="startBtn" class="w-full bg-yellow-400 text-blue-900 font-bold p-3 rounded">
+🎮 شروع بازی
+</button>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz" class="hidden">
+
+<div class="w-full bg-white/10 h-2 rounded mb-3">
+<div id="progress" class="h-full bg-yellow-400"></div>
+</div>
+
+<div class="flex justify-between mb-2 text-sm">
+<span id="qnum"></span>
+<span>امتیاز: <span id="score">0</span></span>
+</div>
+
+<!-- TIMER -->
+<div class="flex justify-center mb-3">
+<div class="relative w-20 h-20">
+<svg class="w-full h-full -rotate-90">
+<circle cx="40" cy="40" r="36"
+stroke="rgba(255,255,255,.2)" stroke-width="6" fill="none"/>
+<circle id="ring" cx="40" cy="40" r="36"
+stroke="#facc15" stroke-width="6" fill="none"
+stroke-dasharray="226" stroke-dashoffset="0"
+stroke-linecap="round"/>
+</svg>
+<span id="time"
+class="absolute inset-0 flex items-center justify-center font-bold"></span>
+</div>
+</div>
+
+<h2 id="question" class="font-bold mb-4 text-center"></h2>
+<div id="options" class="space-y-2"></div>
+
+<p id="correctText" class="mt-3 text-green-300 hidden"></p>
+
+<button id="next" class="hidden mt-4 w-full bg-green-500 p-2 rounded">
+سؤال بعدی ⬅️
+</button>
+</div>
+
+<!-- RESULT -->
+<div id="result" class="hidden text-center">
+<h2 class="text-2xl font-bold text-yellow-400 mb-2">پایان آزمون</h2>
+<p id="final"></p>
+<div id="records" class="mt-4 text-sm text-right"></div>
+<button onclick="location.reload()" class="mt-4 bg-yellow-400 text-blue-900 p-2 rounded w-full">
+🔄 شروع مجدد
+</button>
+</div>
+
+</div>
+
+<!-- AUDIO -->
+<audio id="ok" src="https://cdn.pixabay.com/audio/2022/03/15/audio_5c2dfc6c89.mp3"></audio>
+<audio id="bad" src="https://cdn.pixabay.com/audio/2022/03/15/audio_c8c8a73467.mp3"></audio>
+<audio id="bgm" loop src="https://cdn.pixabay.com/audio/2022/10/03/audio_62c1e30c07.mp3"></audio>
+
+<script>
+/* ===== ELEMENTS ===== */
+const start=document.getElementById("start");
+const quiz=document.getElementById("quiz");
+const result=document.getElementById("result");
+const playerInput=document.getElementById("playerInput");
+const questionEl=document.getElementById("question");
+const optionsEl=document.getElementById("options");
+const qnum=document.getElementById("qnum");
+const scoreEl=document.getElementById("score");
+const correctText=document.getElementById("correctText");
+const nextBtn=document.getElementById("next");
+const progress=document.getElementById("progress");
+const ring=document.getElementById("ring");
+const timeEl=document.getElementById("time");
+const soundBtn=document.getElementById("soundBtn");
+
+const ok=document.getElementById("ok");
+const bad=document.getElementById("bad");
+const bgm=document.getElementById("bgm");
+
+/* ===== QUESTIONS (50) ===== */
+const questionBank = [
+{q:"ایمان واقعی جایگاهش کجاست؟",o:["زبان","قلب","ظاهر","رفتار"],c:1},
+{q:"هدف اصلی قیام امام زمان(عج) چیست؟",o:["قدرت","انتقام","عدالت جهانی","جنگ"],c:2},
+{q:"انتظار حقیقی به چه معناست؟",o:["بی‌عملی","اصلاح خود و جامعه","ترس","کناره‌گیری"],c:1},
+{q:"ثمره اصلی ایمان چیست؟",o:["اضطراب","آرامش","ترس","پوچی"],c:1},
+{q:"کدام مورد خرافه است؟",o:["نماز","توکل","نحس دانستن عدد ۱۳","دعا"],c:2},
+{q:"توکل به خدا یعنی؟",o:["رها کردن تلاش","اعتماد همراه تلاش","تنبلی","ترس"],c:1},
+{q:"عدل الهی یعنی؟",o:["برابری مطلق","بی‌عدالتی","قرار گرفتن هر چیز در جای خود","سخت‌گیری"],c:2},
+{q:"تقوا چه نتیجه‌ای دارد؟",o:["محدودیت","رشد انسان","انزوا","ترس"],c:1},
+{q:"نماز انسان را از چه چیزی بازمی‌دارد؟",o:["کار","گناه","تفریح","مطالعه"],c:1},
+{q:"هدف بعثت پیامبران چه بوده است؟",o:["قدرت","هدایت انسان‌ها","ثروت","جنگ"],c:1},
+{q:"کدام ویژگی از نشانه‌های ایمان است؟",o:["دروغ","بدقولی","امانت‌داری","خشم"],c:2},
+{q:"منبع اصلی شناخت احکام دینی چیست؟",o:["عقل","قرآن","عرف","نظر شخصی"],c:1},
+{q:"قرآن چه کتابی است؟",o:["علمی","تاریخی","هدایت","ادبی"],c:2},
+{q:"کدام رفتار نشانه تقواست؟",o:["ریا","خودنمایی","پرهیز از گناه","غرور"],c:2},
+{q:"هدف اصلی عبادت چیست؟",o:["عادت","نزدیکی به خدا","شهرت","پاداش دنیوی"],c:1},
+{q:"کدام مورد از آثار نماز است؟",o:["غفلت","نظم در زندگی","سستی","ترس"],c:1},
+{q:"انسان متوکل چگونه عمل می‌کند؟",o:["بی‌برنامه","با تلاش و امید","منفعل","مضطرب"],c:1},
+{q:"ایمان بدون عمل چگونه است؟",o:["کامل","ناقص","بی‌نیاز","پایدار"],c:1},
+{q:"کدام مورد باعث افزایش ایمان می‌شود؟",o:["گناه","یاد خدا","غفلت","تکبر"],c:1},
+{q:"عدالت اجتماعی یعنی؟",o:["تبعیض","حق‌کشی","رعایت حقوق دیگران","قدرت‌طلبی"],c:2},
+{q:"امام زمان(عج) چه نقشی دارد؟",o:["رهبر عدالت","پیامبر","دانشمند","قاضی"],c:0},
+{q:"انتظار فرج چه اثری دارد؟",o:["ناامیدی","مسئولیت‌پذیری","ترس","انزوا"],c:1},
+{q:"خرافات چه آسیبی دارند؟",o:["تقویت عقل","تضعیف فکر","هدایت","آرامش"],c:1},
+{q:"کدام کار نشانه عقلانیت دینی است؟",o:["تعصب","تفکر","تقلید کور","بی‌تفاوتی"],c:1},
+{q:"هدف زندگی از دیدگاه دینی چیست؟",o:["لذت","قرب الهی","ثروت","قدرت"],c:1},
+{q:"کدام مورد باعث دوری از خدا می‌شود؟",o:["دعا","توبه","گناه","نماز"],c:2},
+{q:"توبه واقعی شامل چیست؟",o:["پشیمانی","ترک گناه","جبران","همه موارد"],c:3},
+{q:"کدام رفتار ناپسند است؟",o:["صداقت","امانت","غیبت","احسان"],c:2},
+{q:"هدف از احکام دینی چیست؟",o:["سختی","رشد انسان","محدودیت","کنترل"],c:1},
+{q:"ایمان قوی چه اثری دارد؟",o:["اضطراب","ثبات","سستی","غرور"],c:1},
+{q:"کدام مورد نشانه نفاق است؟",o:["راستی","دو‌رویی","صداقت","شجاعت"],c:1},
+{q:"امر به معروف یعنی؟",o:["اجبار","دعوت به خوبی","سرزنش","تنبیه"],c:1},
+{q:"نهی از منکر یعنی؟",o:["بی‌تفاوتی","بازداشتن از بدی","خشونت","قهر"],c:1},
+{q:"هدف از زندگی اجتماعی چیست؟",o:["رقابت","همکاری","برتری","انزوا"],c:1},
+{q:"کدام صفت پسندیده است؟",o:["تکبر","حسد","صبر","دروغ"],c:2},
+{q:"صبر در برابر سختی‌ها چه نتیجه‌ای دارد؟",o:["ضعف","رشد","شکست","ترس"],c:1},
+{q:"ایمان و عقل چه رابطه‌ای دارند؟",o:["تضاد","بی‌ارتباط","مکمل هم","متضاد"],c:2},
+{q:"کدام مورد از آثار گناه است؟",o:["آرامش","قساوت قلب","امید","رشد"],c:1},
+{q:"هدف نهایی انسان چیست؟",o:["ثروت","شهرت","رضایت الهی","قدرت"],c:2},
+{q:"کدام مورد باعث سعادت انسان می‌شود؟",o:["ایمان و عمل صالح","قدرت","ثروت","شهرت"],c:0}
+];
+
+/* ===== GAME ===== */
+let questions=[],i=0,score=0,player="";
+let timer,timeLeft=30;
+bgm.volume=.25;
+let musicOn=true;
+
+soundBtn.onclick=()=>{
+musicOn=!musicOn;
+musicOn?(bgm.play(),soundBtn.textContent="🔊"):(bgm.pause(),soundBtn.textContent="🔇");
+};
+
+document.getElementById("startBtn").onclick=()=>{
+player=playerInput.value.trim();
+if(!player) return alert("نام را وارد کنید");
+bgm.play().catch(()=>{});
+questions=[...questionBank].sort(()=>0.5-Math.random()).slice(0,10);
+start.classList.add("hidden");
+quiz.classList.remove("hidden");
+showQ();
+};
+
+function showQ(){
+questionEl.textContent=questions[i].q;
+qnum.textContent=`سؤال ${i+1}/10`;
+scoreEl.textContent=score;
+progress.style.width=`${(i+1)*10}%`;
+correctText.classList.add("hidden");
+optionsEl.innerHTML="";
+questionEl.classList.add("fade");
+
+questions[i].o.forEach((t,idx)=>{
+const b=document.createElement("button");
+b.className="w-full bg-white/10 p-3 rounded transition hover:scale-105";
+b.textContent=t;
+b.onclick=()=>answer(idx);
+optionsEl.appendChild(b);
+});
+startTimer();
+}
+
+function startTimer(){
+clearInterval(timer);
+timeLeft=30;
+timeEl.textContent=timeLeft;
+ring.style.strokeDashoffset=0;
+
+timer=setInterval(()=>{
+timeLeft--;
+timeEl.textContent=timeLeft;
+ring.style.strokeDashoffset=226-(226*(timeLeft/30));
+if(timeLeft<=0){clearInterval(timer);answer(-1)}
+},1000);
+}
+
+function answer(idx){
+clearInterval(timer);
+[...optionsEl.children].forEach(b=>b.disabled=true);
+const q=questions[i];
+const correctBtn=optionsEl.children[q.c];
+correctBtn.classList.add("bg-green-600","glow");
+
+if(idx===q.c){
+score+=10; ok.play();
+}else{
+score=Math.max(0,score-5); bad.play();
+if(idx>=0) optionsEl.children[idx].classList.add("bg-red-600","shake");
+}
+
+correctText.textContent=`✅ پاسخ صحیح: ${q.o[q.c]}`;
+correctText.classList.remove("hidden");
+scoreEl.textContent=score;
+nextBtn.classList.remove("hidden");
+}
+
+nextBtn.onclick=()=>{
+nextBtn.classList.add("hidden");
+i<9?(i++,showQ()):endGame();
+};
+
+function celebrate(){
+for(let i=0;i<70;i++){
+const c=document.createElement("div");
+c.className="confetti";
+c.style.left=Math.random()*100+"vw";
+c.style.backgroundColor=["#facc15","#22c55e","#38bdf8","#fb7185"][Math.floor(Math.random()*4)];
+c.style.animationDuration=3+Math.random()*2+"s";
+document.body.appendChild(c);
+setTimeout(()=>c.remove(),5000);
+}
+}
+
+function saveRecord(name,score){
+let r=JSON.parse(localStorage.getItem("records"))||[];
+r.push({name,score});
+r.sort((a,b)=>b.score-a.score);
+localStorage.setItem("records",JSON.stringify(r.slice(0,5)));
+}
+
+function showRecords(){
+let r=JSON.parse(localStorage.getItem("records"))||[];
+records.innerHTML="<h3 class='font-bold mb-2'>🏆 رکوردها</h3>"+
+r.map((e,i)=>`${i+1}. ${e.name} – ${e.score}`).join("<br>");
+}
+
+function endGame(){
+quiz.classList.add("hidden");
+result.classList.remove("hidden");
+
+final.textContent=`${player} عزیز 🌱
+امتیاز شما ${score} از 100`;
+
+saveRecord(player,score);
+showRecords();
+if(score>=50) celebrate();
+}
+</script>
+</body>
+</html>
